@@ -566,7 +566,7 @@ class TripleAxisSpectr:
             list: [M1, M2, S1, S2, A1, A2, Q] angles and momentum transfer
         """
         if hkle is None:
-            print("Error: No hkle is given!")
+            print("Error: No H, K, L, or W values were provided.")
             return None
 
         #20261010: L6 Fix: validate BEFORE unpacking -- the old order (unpack first) made
@@ -600,7 +600,7 @@ class TripleAxisSpectr:
             if np.abs(taum / (2.0 * kki)) > 1:
                 M1.append(np.nan)
                 M2.append(np.nan)
-                print("Warning: Mono angle is wrong.")
+                print("Warning: The monochromator angle is outside the physical range.")
             else:
                 M1.append(np.arcsin(taum / (2.0 * kki)) * curdir[0])
                 M2.append(2 * np.arcsin(taum / (2.0 * kki)) * curdir[0])
@@ -609,7 +609,7 @@ class TripleAxisSpectr:
             if np.abs(taua / (2.0 * kkf)) > 1:
                 A1.append(np.nan)
                 A2.append(np.nan)
-                print("Warning: Ana angle is wrong.")
+                print("Warning: The analyzer angle is outside the physical range.")
             else:
                 A1.append(np.arcsin(taua / (2.0 * kkf)) * curdir[2])
                 A2.append(2 * np.arcsin(taua / (2.0 * kkf)) * curdir[2])
@@ -619,7 +619,7 @@ class TripleAxisSpectr:
             if np.abs(temp_value) > 1.0:
                 S2.append(np.nan)
                 S1.append(np.nan)
-                print("Warning: Scattering triangle cannot close.")
+                print("Warning: The scattering triangle cannot be closed.")
             else:
                 ss2 = np.arccos(temp_value) * curdir[1]
                 S2.append(ss2)
@@ -786,7 +786,7 @@ class TripleAxisSpectr:
         ss = self.sample.dir
         sa = self.ana.dir
  
-        # get the correct ki and kf, depending on const ei or consta ef mode. 
+        # get the correct ki and kf, depending on the fixed-Ei or fixed-Ef mode.
         ki, kf = self._ki_kf(W)                                          # shape (length,)
 
         #old: risk to have invalid arcsin arguments if tau, efixed, or energy transfer range are not compatible.
@@ -1276,7 +1276,7 @@ class TripleAxisSpectr:
                 prefactor = pref(H, K, L, W, self, p)
                 bgr = 0
             else:
-                raise ValueError('Invalid number of output arguments in prefactor function')
+                raise ValueError("The prefactor function returned an invalid number of output arguments.")
 
         # Choose integration method
         if METHOD == 'fix':
@@ -1333,7 +1333,7 @@ class TripleAxisSpectr:
                 if len(ACCURACY) == 1:
                     ACCURACY = ACCURACY[0]
                 else:
-                    raise ValueError(f'ACCURACY must be an int when using Monte Carlo method: {ACCURACY}')
+                    raise ValueError(f"ACCURACY must be an integer when using the Monte Carlo method; received {ACCURACY}.")
             if ACCURACY is None:
                 ACCURACY = 10
             M = ACCURACY
@@ -1467,7 +1467,7 @@ class TripleAxisSpectr:
                 prefactor = pref(H, K, L, W, self, p)
                 bgr = 0
             else:
-                raise ValueError('Invalid number of output arguments in prefactor function')
+                raise ValueError("The prefactor function returned an invalid number of output arguments.")
 
         # Choose integration method
         # After (fixed):
@@ -1476,7 +1476,7 @@ class TripleAxisSpectr:
                 if len(ACCURACY) == 1:
                     ACCURACY = ACCURACY[0]
                 else:
-                    raise ValueError(f'ACCURACY must be an int when using Monte Carlo method: {ACCURACY}')
+                    raise ValueError(f"ACCURACY must be an integer when using the Monte Carlo method; received {ACCURACY}.")
             if ACCURACY is None:
                 ACCURACY = 10
             M = ACCURACY   # ← now defined
@@ -1550,8 +1550,8 @@ class TripleAxisSpectr:
             norm  = np.exp(-0.5 * (tx ** 2 + ty ** 2)) * (1 + tx ** 2) * (1 + ty ** 2)  # (P,)
             normz = np.exp(-0.5 * (tz ** 2)) * (1 + tz ** 2)            # (Z,)
 
-            # --- combined vertical weight: (Z, 1, 1, P) for broadcasting ---
-            # axes: (Z, modes, length, P)
+            # --- vertical grid: weight is (1, 1, length, P), normz is (Z,) ---
+            # axes after reshaping: (modes, Z, length, P)
             # tqxx, tqxy, tqy, tqz are (length,)
 
             # dQ1, dQ2: (length, P)
@@ -1601,7 +1601,7 @@ class TripleAxisSpectr:
             # does not take W as input, so the vertical displacement only
             # affects the spatial arguments through dQ4 * zvec.
             # Since dQ4 = tqz[i] * tz[iz] varies with both i and iz,
-            # we handle the z-loop separately but keep i vectorised.
+            # we vectorise over both the Z and length axes using a (Z, length) dQ4 grid.
             convs = np.zeros((modes, length))
             Z = 2*M[1]+1
             # dQ4: (Z, length)
@@ -1695,7 +1695,7 @@ class TripleAxisSpectr:
     def ResolutionPlot(self, hkle=None, SMA=None, SMAp=None):
         #plot the calculated resolution at hkle
         if hkle is None:
-            print("no enough parameters for plotting!")
+            print("No H, K, L, or W values were provided for plotting; nothing to plot.")
             return
 
         H, K, L, W = hkle
@@ -1888,7 +1888,7 @@ class TripleAxisSpectr:
     def PlotlyResPlot(self, hkle=None, SMA=None, SMAp=None, output_type = 'file'):
         #This function is to plot the resolution ellipses using plotly
         if hkle is None:
-            raise ValueError("hkle is Empty!")
+            raise ValueError("H, K, L, and W (hkle) were not provided.")
 
         H, K, L, W = hkle
         if not (isinstance(hkle, (list, tuple, np.ndarray)) and len(hkle) == 4):
@@ -2061,7 +2061,7 @@ class TripleAxisSpectr:
     def ResolutionPlotProj(self, ax=None, qslice='QxQy',hkle=None, SMA=None, SMAp=None):
         #This function is to plot the resolution ellipse using matplotlib
         if hkle is None:
-            raise ValueError("Empty hkle!")
+            raise ValueError("H, K, L, and W (hkle) were not provided.")
 
         #20261010: L6 Fix: validate BEFORE unpacking -- the old order (unpack first) made
         #   the len==4 check unreachable: a wrong-length hkle died at the unpack with a
@@ -2179,7 +2179,7 @@ class TripleAxisSpectr:
                     #20261010: M2 Fix: dispersion runs along the varying Qygrid (ResPlot.m:120); Qxgrid here is constant
                     ax.plot(Qygrid,dispersion[mode,:], StyleOne)
 
-        elif qslice == "QxQy": ##### there is a bug here: when change crystals, it can cause: ValueError: Axis limits cannot be NaN or Inf, maybe its related close triangle.
+        elif qslice == "QxQy": # Known issue: changing crystals can raise "ValueError: Axis limits cannot be NaN or Inf", possibly when the scattering triangle does not close.
             #XY plot
             ax.set_xlim(XMin, XMax)
             ax.set_ylim(YMin, YMax)
@@ -2232,7 +2232,7 @@ class TripleAxisSpectr:
             ax.text(0, 0.16, strtemp)     
 
         else:
-            print("unknown qslice, please give only QxE, QyE, QxQy, or Txt")
+            print("Unknown Q-slice type. Use one of: QxE, QyE, QxQy, or Txt.")
         
         #20261010: M6 Fix: self.method may be 0/1 or a string ('popovici') -- list-index
         #   raised TypeError for strings (only AttributeError was caught); label Popovici
@@ -2325,9 +2325,9 @@ class TripleAxisSpectr:
 
 
     def ResolutionPlot3D(self, hkle=None, RANGE=None, EllipStyle=None, XYStyle=None, XEStyle=None, YEStyle=None, SMA=None, SMAp=None, SXg=None, SYg=None):
-        #This function is to plot the resolution function ellipsoid in Q-enery space with plotly
+        # This function uses plotly to plot the resolution ellipsoid in Q-energy space.
         if hkle is None:
-            print("no enough parameters for plotting!")
+            print("No H, K, L, or W values were provided for plotting; nothing to plot.")
             return
         
         H, K, L, W = hkle
@@ -2358,7 +2358,7 @@ class TripleAxisSpectr:
         #20261010: M7 Fix: was assigning XYStyle (copy-paste), leaving XEStyle/YEStyle as None
         if XEStyle    is None: XEStyle    = '-c'
         if YEStyle    is None: YEStyle    = '-b'
-        if SMA        is None: print('SMA is not provided')
+        if SMA is None: print("Warning: No scattering-model function was provided; dispersion surfaces will be omitted.")
 
         if SMA is not None and (SXg is None or SYg is None):
             SX    =    np.linspace(RANGE[0],RANGE[1],SMAGridPoints)
@@ -2542,7 +2542,7 @@ class TripleAxisSpectr:
     def PlotlyResPlot3D(self, hkle=None, RANGE=None, EllipStyle=None, XYStyle=None, XEStyle=None, YEStyle=None, SMA=None, SMAp=None, SXg=None, SYg=None, output_type='file'):
         # this function use plotly to plot the resolution of a tas instrument
         if hkle is None:
-            print("no enough parameters for plotting!")
+            print("No H, K, L, or W values were provided for plotting; nothing to plot.")
             return
 
         H, K, L, W = hkle
@@ -2572,7 +2572,7 @@ class TripleAxisSpectr:
         #20261010: M7 Fix: was assigning XYStyle (copy-paste), leaving XEStyle/YEStyle as None
         if XEStyle    is None: XEStyle    = '-c'
         if YEStyle    is None: YEStyle    = '-b'
-        if SMA        is None: print('SMA is not provided')
+        if SMA is None: print("Warning: No scattering-model function was provided; dispersion surfaces will be omitted.")
 
         if SMA is not None and (SXg is None or SYg is None):
             SX = np.linspace(RANGE[0], RANGE[1], SMAGridPoints)
@@ -2773,7 +2773,7 @@ def  fproject(mat, i):
     elif i==2:
         v,j=0,1
     else:
-        print("Error: improper i value!, it should be 0 or 1 or 2")
+        print("Error: i must be 0, 1, or 2.")
         return
     if not isinstance(mat, np.ndarray):
         mat=np.array(mat)
@@ -2795,8 +2795,8 @@ def  fproject(mat, i):
     return hwhm
     
 def  project(mat, v):
-    #RMS shape in neutronpy is (n,4,4) different from the matlab Reslib34.
-    #thus, we have some changes here in order to keep this 
+    # RMS shape in neutronpy is (n,4,4), unlike MATLAB ResLib 3.4.
+    # The indexing below is therefore adapted to preserve that leading (n,) axis.
     if v == 2:
         i,j=0,1
     elif v == 0:
@@ -2804,7 +2804,7 @@ def  project(mat, v):
     elif v == 1:
         i,j=0,2
     else:
-        print("Error: improper i value!, it should be 0 or 1 or 2")
+        print("Error: v must be 0, 1, or 2.")
         return
     if not isinstance(mat, np.ndarray):
         mat=np.array(mat)
@@ -2830,7 +2830,7 @@ def  project(mat, v):
 def PlotEllipse(ax,mat,x0,y0,style):
     
     if ax is None:
-        print("ax is not valid")
+        print("Invalid axes object; creating a new figure.")
         fig=plt.figure()
         ax=fig.add_subplot(111)
         

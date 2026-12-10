@@ -229,7 +229,7 @@ class TestReporting:
         Iobs, dIobs = gaussian_data
 
         def degenerate(H, K, L, W, p):
-            # p[2] has no effect on the output.
+            # All three parameters affect the output: p[2] sets the width.
             return np.vstack([p[0] * np.exp(-np.log(2) * ((W - p[1]) / p[2] ** 2 + 1.0) ** 2)] * 2)
 
         uf = UltraFastFitConv(tas, degenerate, trivial_prefactor, scan, Iobs, dIobs)

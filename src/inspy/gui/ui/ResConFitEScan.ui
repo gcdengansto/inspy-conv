@@ -17,7 +17,7 @@
    </sizepolicy>
   </property>
   <property name="windowTitle">
-   <string>Res Conv Fitting for Energy Scans</string>
+   <string>Resolution Convolution Fitting for Energy Scans</string>
   </property>
   <property name="styleSheet">
    <string notr="true">QLineEdit, QComboBox, QTextEdit, QPlainTextEdit {
@@ -27,6 +27,22 @@
     border-radius: 3px;
     padding: 1px 3px;
 }
+   QComboBox::drop-down {
+       subcontrol-origin: padding;
+       subcontrol-position: top right;
+       width: 18px;
+       border: none;
+       border-left: 1px solid #788696;
+       border-top-right-radius: 2px;
+       border-bottom-right-radius: 2px;
+       background-color: #f3f5f7;
+   }
+   QComboBox::drop-down:hover {
+       background-color: #e7edf3;
+   }
+   QComboBox::drop-down:pressed {
+       background-color: #d7e1eb;
+   }
 QLineEdit:hover, QComboBox:hover, QTextEdit:hover, QPlainTextEdit:hover {
     border-color: #4c627a;
 }
@@ -156,11 +172,14 @@ QCheckBox::indicator:checked {
     <widget class="QFrame" name="frame_2">
      <property name="geometry">
       <rect>
-       <x>0</x>
+       <x>10</x>
        <y>480</y>
-       <width>531</width>
+       <width>510</width>
        <height>31</height>
       </rect>
+     </property>
+     <property name="autoFillBackground">
+      <bool>true</bool>
      </property>
      <property name="frameShape">
       <enum>QFrame::StyledPanel</enum>
@@ -3452,9 +3471,9 @@ QCheckBox::indicator:checked {
     <widget class="QWidget" name="fit_data_plot" native="true">
      <property name="geometry">
       <rect>
-       <x>0</x>
+       <x>5</x>
        <y>20</y>
-       <width>361</width>
+       <width>351</width>
        <height>221</height>
       </rect>
      </property>
@@ -3934,7 +3953,7 @@ QCheckBox::indicator:checked {
        </font>
       </property>
       <property name="text">
-       <string>Fit/Fix</string>
+       <string>Free/Fixed</string>
       </property>
      </widget>
      <widget class="QLineEdit" name="fit_data_end">
@@ -4013,7 +4032,7 @@ QCheckBox::indicator:checked {
        <enum>Qt::NoFocus</enum>
       </property>
       <property name="text">
-       <string>Data points from:</string>
+       <string>Data-point range:</string>
       </property>
      </widget>
     </widget>
@@ -4124,7 +4143,7 @@ QCheckBox::indicator:checked {
      </font>
     </property>
     <property name="text">
-     <string>Triple Axis Spectrometer Fitting Tool: EScan</string>
+     <string>Triple-Axis Spectrometer Fitting Tool: Energy Scan</string>
     </property>
    </widget>
    <widget class="QLabel" name="label_15">

@@ -59,7 +59,7 @@ def _scalar(v1, v2, lattice):
 
 
 def _star(lattice):
-    #Given lattice parametrs, calculate unit cell volume V, reciprocal
+    #Given lattice parameters, calculate unit cell volume V, reciprocal
     #volume Vstar, and reciprocal lattice parameters.
     #Based on ResLib 3.4c, originally authored by A. Zheludev
 
@@ -86,7 +86,7 @@ def _star(lattice):
 
 
 def _modvec(v, lattice):
-    #Calculates the modulus of a vector, defined by its fractional cell
+    #Calculates the modulus of a vector, defined by its fractional cell coordinates.
 
     return np.sqrt(_scalar(v, v, lattice))
 
@@ -163,7 +163,7 @@ def _cleanargs(*varargin):
             lengths[i] = len(varargout[i])
 
     if len(np.where(lengths < length)[0]) > 0:
-        raise ValueError('All inputs must have the same lengths: inputs had lengths {0}'.format(lengths))
+        raise ValueError("All inputs must have the same length; received lengths: {0}".format(lengths))
 
     return [length] + varargout
 
@@ -368,7 +368,7 @@ def fproject(mat, i):
         v = 0
         j = 1
     else:
-        raise ValueError('i={0} is an invalid value!'.format(i))
+        raise ValueError("i must be 0, 1, or 2; received {0}.".format(i))
 
     [a, b, c] = mat.shape
     proj = np.zeros((2, 2, c))
@@ -415,7 +415,7 @@ def get_angle_ki_Q(ki, kf, Q, gonio_dir=-1, outside_scat_tri=False):
 
 
 def get_kfree(W, kfixed, ki_fixed=True):
-    #Calculates the free wavevector, either ki or kf, as specified by
+    #Calculates the free wavevector, either ki or kf, as specified by ki_fixed.
 
     kE_sq = Energy(energy=W).wavevector ** 2
     if ki_fixed:
@@ -467,5 +467,4 @@ def chop(matrix, tol=1e-12):
             else:
                 return matrix
     else:
-        print(type(matrix))
         return matrix

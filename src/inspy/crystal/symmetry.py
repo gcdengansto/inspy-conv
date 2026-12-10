@@ -185,7 +185,7 @@ def get_generator_from_str(operations):
     for gen in operations:
         components = gen.split(',')
         if len(components) > 3:
-            raise ValueError('Generator string {0} is in wrong format'.format(gen))
+            raise ValueError("Invalid generator string: {0}".format(gen))
 
         rotation = np.zeros((3, 3))
         translation = np.zeros(3)

@@ -21,7 +21,7 @@ def main(argv=None):
     parser.set_defaults(func='fit')
     args = parser.parse_args(argv)
 
-    print(f"Running inspy in the {args.func} mode.")
+    print(f"Starting Inspy in {args.func} mode.")
 
     modpath, description = PROGRAMS[args.func]
     try:
@@ -31,7 +31,7 @@ def main(argv=None):
             else import_module('inspy.' + modpath)
         run = module.main
     except (ImportError, AttributeError) as exc:
-        print(f"Error: cannot start {args.func} ({description}): {exc}", file=sys.stderr)
+        print(f"Error: Could not start {args.func} mode ({description}). {exc}", file=sys.stderr)
         sys.exit(1)
 
     run()

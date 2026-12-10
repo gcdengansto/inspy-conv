@@ -8,10 +8,11 @@ import sys
 import numpy as np
 from matplotlib.backends.backend_qtagg  import FigureCanvasQTAgg as FigureCanvas
 from matplotlib.figure import Figure
+from qtpy.QtCore import Qt
 from qtpy  import uic
 from qtpy.QtWidgets import (QApplication, QFileDialog, QDialog, QMainWindow,
                             QMessageBox, QInputDialog, QSizePolicy, QVBoxLayout,
-                            QTextEdit)
+                            QTextEdit, QComboBox, QLabel)
 
 from ..energy import Energy
 from ..instrument.tools import get_tau, _cleanargs
@@ -73,13 +74,21 @@ def _detect_scan_axes(h, k, l, w):
                 varying_axes.append(axis)
     return varying_axes
 
+
+def _set_canvas_background(figure, axes, parent):
+    background = '#ECE8E4'
+    if parent is not None:
+        background = parent.palette().color(parent.backgroundRole()).name()
+    figure.patch.set_facecolor(background)
+    axes.set_facecolor(background)
+
+
 class MyMplCanvas(FigureCanvas):
     def __init__(self, parent=None, width=261, height=201, dpi=100, qslice='QxQy'):
         self.fig = Figure(figsize=(width, height), dpi=dpi, edgecolor='k')
-        self.fig.patch.set_facecolor('#ECE8E4')
         self.fig.subplots_adjust(bottom=0.25, left=0.25)
-
         self.axes = self.fig.add_subplot(111)
+        _set_canvas_background(self.fig, self.axes, parent)
         self.axes.set_position([0.25,0.25,0.73,0.73])
 
         #self.compute_initial_figure(self.axes, qslice, projections, u, v)
@@ -97,10 +106,9 @@ class MyMplCanvas(FigureCanvas):
 class MyDataCanvas(FigureCanvas):
     def __init__(self, parent=None, width=261, height=201, dpi=300):
         self.fig = Figure(figsize=(width, height), dpi=dpi, edgecolor='k')
-        self.fig.patch.set_facecolor('#ECE8E4')
         self.fig.subplots_adjust(bottom=0.25, left=0.25)
-        
         self.axes = self.fig.add_subplot(111)
+        _set_canvas_background(self.fig, self.axes, parent)
         self.axes.set_position([0.13,0.17,0.81,0.81])
         self.axes.set_xlabel('Energy [meV]', fontsize=10)
         self.axes.set_ylabel('Intensity [a.u]', fontsize=10)
@@ -131,6 +139,13 @@ class MainWindow(QMainWindow):
         super(MainWindow, self).__init__(parent)
 
         uic.loadUi(os.path.join(os.path.dirname(__file__), 'ui', 'ResConFitEScan.ui'), self)
+        for combo in self.findChildren(QComboBox):
+            arrow_label = QLabel('⮟', combo)
+            arrow_label.setAttribute(Qt.WA_TransparentForMouseEvents)
+            arrow_label.setAlignment(Qt.AlignCenter)
+            arrow_label.setStyleSheet(
+                'background: transparent; border: none; color: #202833; font-size: 11pt;')
+            arrow_label.setGeometry(combo.width() - 18, 0, 18, combo.height())
         self.resize(self.width(), self.height() + 50)
         self.setWindowTitle("Resolution Convolution Fitting")
 
@@ -138,6 +153,14 @@ class MainWindow(QMainWindow):
         self.qxwplot  = QVBoxLayout(self.qx_w_plot_widget)
         self.qywplot  = QVBoxLayout(self.qy_w_plot_widget)
         self.dataplot = QVBoxLayout(self.fit_data_plot)
+        self.qxqyplot.setContentsMargins(0, 0, 0, 0)
+        self.qxqyplot.setSpacing(0)
+        self.qxwplot.setContentsMargins(0, 0, 0, 0)
+        self.qxwplot.setSpacing(0)
+        self.qywplot.setContentsMargins(0, 0, 0, 0)
+        self.qywplot.setSpacing(0)
+        self.dataplot.setContentsMargins(0, 0, 0, 0)
+        self.dataplot.setSpacing(0)
 
         self.text_output.setFontPointSize(6)
         self.text_output.setLineWrapMode(QTextEdit.NoWrap)
@@ -159,6 +182,7 @@ class MainWindow(QMainWindow):
         self.filepath    = None
         self.filename    = None
         self._last_fit_export = None
+        self._fit_running = False
         self._scan_parameters = {
             'energy': tuple(getattr(self, name).text() for name in _PARAMETER_FIELDS),
             'q': _SCAN_PARAMETER_DEFAULTS['q'],
@@ -202,7 +226,7 @@ class MainWindow(QMainWindow):
     def _sqw_for_scan_axis(self, h, k, l, w, params):
         coordinates = {'QH': h, 'QK': k, 'QL': l}
         if self.scan_axis not in coordinates:
-            raise ValueError("Select a valid Q-scan axis before fitting")
+            raise ValueError("Select a valid Q-scan axis before fitting.")
         return SqwQScanTwoPeaks(
             coordinates[self.scan_axis], k, l, w, params)
 
@@ -302,7 +326,7 @@ class MainWindow(QMainWindow):
             self.ffactor = SelFormFactor(self.mag_ion_name)
             if self.ffactor is None:
                 self.ffactor = SelFormFactor("Mn2")
-                print("The given magnetic ion was not found. Instead, Mn2 is used.")
+                print("The specified magnetic ion was not found. Using Mn2 instead.")
 
             AA=self.ffactor["AA"]
             aa=self.ffactor["aa"]
@@ -319,7 +343,7 @@ class MainWindow(QMainWindow):
             self.mag_ion.setEnabled(False)
             self.mag_form_factor.setText( "------------------------")
             self.mag_form_factor.setEnabled(False)
-            print("No magnetic form factor is set.")
+            print("No magnetic form factor is selected.")
 
         
         [length, temph,tempk, templ, tempW] = _cleanargs(self.q[0],self.q[1],self.q[2],self.w)
@@ -438,7 +462,7 @@ class MainWindow(QMainWindow):
         self.detector_width_input.editingFinished.connect(self.load_instrument)
         self.energy_input.returnPressed.connect(self.load_instrument)
         
-        #deng: add the following statement in order to recalc resolution when change q and w
+        # deng: recalculate the resolution when q or w changes.
         self.q_input.editingFinished.connect(self.load_instrument)
         self.w_input.editingFinished.connect(self.load_instrument)
         self.fit_param_en1.editingFinished.connect(self.load_instrument)
@@ -510,7 +534,8 @@ class MainWindow(QMainWindow):
             scan_axis = None if scan_mode == 'energy' else scan_axis
             self._set_scan_mode(scan_mode, scan_axis)
             self.filepath, self.filename = os.path.split(fname[0])
-            print('Path:'+self.filepath+';Name:'+self.filename)
+            print("Selected file: {0}".format(
+                os.path.join(self.filepath, self.filename)))
             self.fit_filepath.setText(fname[0])
 
             self.data = np.asarray(loaded)
@@ -580,6 +605,22 @@ class MainWindow(QMainWindow):
         if len(self.data) == 0:
             QMessageBox.warning(self, "No data", "Load a scan data file before fitting.")
             return
+        if getattr(self, '_fit_running', False):
+            return
+
+        self._fit_running = True
+        self.fit_btn_fit.setEnabled(False)
+        QApplication.processEvents()
+        try:
+            self._fitData()
+        finally:
+            self._fit_running = False
+            self.fit_btn_fit.setEnabled(True)
+
+    def _fitData(self):
+        if len(self.data) == 0:
+            QMessageBox.warning(self, "No data", "Load a scan data file before fitting.")
+            return
         if not self.load_instrument():
             return
         H, K, L, W, Iobs, dIobs = self.data[:, self.data_start:self.data_end]
@@ -624,19 +665,19 @@ class MainWindow(QMainWindow):
 
         if self.scan_mode == 'energy':
             par_output = (
-                "The current energy scan is fitted by using\n"
-                "the SqwDemo S(Q, w) function with UltraFastFitConv.\n"
-                "The fitted results are:\n")
+                "The current energy scan was fitted using\n"
+                "the SqwDemo S(Q, w) model and UltraFastFitConv.\n"
+                "\nFitted results:\n")
         else:
             par_output = (
-                "The current {0} scan is fitted by using\n"
-                "the SqwQScanTwoPeaks S(Q, w) function with UltraFastFitConv.\n".format(self.scan_axis))
-        par_output += "The fitted parameters ({0} scan):\n".format(
+                "The current {0} scan was fitted using\n"
+                "the SqwQScanTwoPeaks S(Q, w) model and UltraFastFitConv.\n".format(self.scan_axis))
+        par_output += "\nFitted parameters ({0} scan):\n".format(
             self.scan_axis if self.scan_mode == 'q' else 'energy')
-        par_output += "{0}1  :\t{1:8f}  \t{2:8f}\n".format(
+        par_output += "{0}1:\t{1:8f}\t± {2:8f}\n".format(
             'En' if self.scan_mode == 'energy' else self.scan_axis,
             final_params[0], param_errors[0])
-        par_output += "{0}2  :\t{1:8f}  \t{2:8f}\n".format(
+        par_output += "{0}2:\t{1:8f}\t± {2:8f}\n".format(
             'En' if self.scan_mode == 'energy' else self.scan_axis,
             final_params[1], param_errors[1])
 
@@ -644,27 +685,27 @@ class MainWindow(QMainWindow):
             intensity1_error = np.sqrt(
                 (final_params[5] * param_errors[2]) ** 2
                 + (final_params[2] * param_errors[5]) ** 2)
-            par_output += "Int1 :\t{0:8f}  \t{1:8f}\n".format(
+            par_output += "Int1:\t{0:8f}\t± {1:8f}\n".format(
                 final_params[2] * final_params[5], intensity1_error)
-            par_output += "Int2 :\t{0:8f}  \t{1:8f}\n".format(
+            par_output += "Int2:\t{0:8f}\t± {1:8f}\n".format(
                 final_params[5], param_errors[5])
             width_label = 'HWHM'
         else:
             intensity2_error = np.sqrt(
                 (final_params[5] * param_errors[2]) ** 2
                 + (final_params[2] * param_errors[5]) ** 2)
-            par_output += "Int1 :\t{0:8f}  \t{1:8f}\n".format(
+            par_output += "Int1:\t{0:8f}\t± {1:8f}\n".format(
                 final_params[5], param_errors[5])
-            par_output += "Int2 :\t{0:8f}  \t{1:8f}\n".format(
+            par_output += "Int2:\t{0:8f}\t± {1:8f}\n".format(
                 final_params[2] * final_params[5], intensity2_error)
             width_label = 'FWHM'
-        par_output += "{0}1:\t{1:8f}  \t{2:8f}\n".format(
+        par_output += "{0}1:\t{1:8f}\t± {2:8f}\n".format(
             width_label, final_params[3], param_errors[3])
-        par_output += "{0}2:\t{1:8f}  \t{2:8f}\n".format(
+        par_output += "{0}2:\t{1:8f}\t± {2:8f}\n".format(
             width_label, final_params[4], param_errors[4])
-        par_output += "bg   :\t{0:8f}  \t{1:8f}\n".format(
+        par_output += "Background:\t{0:8f}\t± {1:8f}\n".format(
             final_params[6], param_errors[6])
-        par_output += "temp :\t{0:8f}  \t{1:8f}\n".format(
+        par_output += "Temperature:\t{0:8f}\t± {1:8f}\n".format(
             final_params[7], param_errors[7])
 
         self._last_fit_export = {
@@ -675,14 +716,14 @@ class MainWindow(QMainWindow):
             'parameters': par_output,
         }
 
-        dat_output = "The origin data:\n    H\t    K\t    L\t  W\t  Iobs\t dIobs\t\n"
+        dat_output = "Original data:\nH\tK\tL\tW\tIobs\tdIobs\n"
         original_data = np.column_stack([H, K, L, W, Iobs, dIobs])
         fitted_data = np.column_stack([newH, newK, newL, newW, final])
         for row in original_data:
             dat_output += "\n" + "".join(
                 "{0:6f}\t".format(value) for value in row)
 
-        dat_output += "\n\nThe fitted data:\n    H\t    K\t    L\t   W\t  Fitted\t\n"
+        dat_output += "\n\nFitted data:\nH\tK\tL\tW\tFitted\n"
         for row in fitted_data:
             dat_output += "\n" + "".join(
                 "{0:6f}\t".format(value) for value in row)
@@ -837,8 +878,8 @@ class MainWindow(QMainWindow):
         fitted = self._last_fit_export['fitted']
         comments = self._last_fit_export['parameters'].splitlines()
         headers = [
-            'H', 'K', 'L', 'W', 'Intensity',
-            'newH', 'newK', 'newL', 'newW', 'fitted_Intensity',
+            'H', 'K', 'L', 'W', 'Measured intensity',
+            'Fitted H', 'Fitted K', 'Fitted L', 'Fitted W', 'Fitted intensity',
         ]
         rows = []
         for index in range(max(experimental.shape[1], fitted.shape[1])):

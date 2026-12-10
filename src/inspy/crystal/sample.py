@@ -78,7 +78,6 @@ class Sample(Lattice):
         for key, value in self.__dict__.items():
             right_parent_val = getattr(right, key)
             if not np.all(value == right_parent_val):
-                print(value, right_parent_val)
                 return False
 
         return True

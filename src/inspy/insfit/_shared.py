@@ -6,9 +6,9 @@ The two fitters implement the same algorithm twice -- the ``ResConv`` model call
 (review item 186), the central-difference Jacobian (187), the residual assembly
 and covariance (188). The review's preferred end state is a shared ``FitBase``
 class (#189); that is a large restructure of two working, heavily-patched fitters,
-so this module takes the incremental route: one implementation of each piece,
-called from both. Behaviour is unchanged; only the duplication is gone, and
-promoting these to a base class later is now a mechanical change.
+so this module collects shared helpers, but neither fitter uses them yet: the
+duplicated implementations remain in fitconv.py and uffitconv.py. Wiring them
+in (or promoting them to a base class later) is still pending.
 
 Everything here is pure: no fitter state is mutated, and every function takes what
 it needs as arguments. That is what makes it safe to share between a
@@ -20,10 +20,10 @@ import numpy as np
 
 def model_eval(instrument, sqw, prefactor, hkle, params, method='fix',
                accuracy=(5, 5), seed=None):
-    """The one place either fitter calls ``ResConv``.
+    """Shared ``ResConv`` wrapper stating the argument spellings once.
 
-    Every convolution in the package goes through here, so the arguments are
-    stated once: ``nargout=2`` (a two-output prefactor), the ``METHOD`` /
+    The fitters still call ``ResConv`` directly; this helper is not yet wired in.
+    The arguments are stated once: ``nargout=2`` (a two-output prefactor), the ``METHOD`` /
     ``ACCURACY`` / ``p`` / ``seed`` spellings, and ``ACCURACY`` always coerced to
     an array. Previously nine separate call sites in ``fitconv.py`` and three in
     ``uffitconv.py`` each restated this, and they had already drifted -- the
@@ -39,7 +39,7 @@ def model_eval(instrument, sqw, prefactor, hkle, params, method='fix',
 
 
 def assemble_residual(observed, model, inv_errors):
-    """Weighted residual, identically in both fitters.
+    """Shared weighted-residual helper, not yet used by either fitter.
 
     ``FitConv`` computed ``(Iobs - f) / dIobs`` and ``UltraFastFitConv``
     ``(Iobs - f) * inv_dIobs``; these differ only in whether the reciprocal was
@@ -51,7 +51,7 @@ def assemble_residual(observed, model, inv_errors):
 
 def central_difference_jacobian(evaluate, free_params, ivar, full_params_template,
                                 steps):
-    """Central-difference Jacobian: ``d(residual)/d(free parameter)``.
+    """Central-difference Jacobian of the model with respect to free parameters.
 
     Parameters
     ----------
@@ -73,7 +73,7 @@ def central_difference_jacobian(evaluate, free_params, ivar, full_params_templat
 
     Returns
     -------
-    (npoints, n_free) array of ``d residual / d free parameter``.
+    (npoints, n_free) array of ``d model / d free parameter``.
     """
     full_params = full_params_template.copy()
     full_params[ivar] = free_params
@@ -95,9 +95,8 @@ def central_difference_jacobian(evaluate, free_params, ivar, full_params_templat
             npoints = len(f_forward)
             jacobian = np.zeros((npoints, len(ivar)))
 
-        # Residuals are (Iobs - f) * inv_dIobs, so
-        #   d(residual)/dp = -df/dp * inv_dIobs
-        # and df/dp is the central difference of the two model evaluations.
+        # This Jacobian contains model derivatives. Weighted residual derivatives
+        # require multiplication by inv_dIobs by the caller.
         jacobian[:, i] = -(f_forward - f_backward) / (2 * step)
 
     return jacobian
@@ -139,11 +138,12 @@ def parameter_errors(jacobian, chisq_reduced, ivar, nparam, eps=None):
 
 
 def covariance_matrix(jacobian, chisq_reduced, nparam, eps=None):
-    """The full covariance matrix (zeros for the fixed parameters).
+    """The covariance matrix for the varying parameters.
 
     Same scaling and conditioning rules as :func:`parameter_errors`; kept
     separate because ``FitConv`` returns ``C`` (and a correlation matrix ``CN``) in
-    its ``details`` dictionary and ``UltraFastFitConv`` does not.
+    its ``details`` dictionary and ``UltraFastFitConv`` does not. Fixed parameters
+    are not included as separate rows or columns in this covariance matrix.
     """
     eps = np.finfo(float).eps if eps is None else eps
     if jacobian is None:
@@ -162,14 +162,14 @@ def covariance_matrix(jacobian, chisq_reduced, nparam, eps=None):
 def validate_param_mask(mask, nparam, name='paramfixed', allow_bool=True):
     """Validate a fixed/free mask and return it as a boolean array.
 
-    ``1`` (or ``True``) means fixed, ``0`` (or ``False``) means free -- the
-    convention throughout the package.
+    ``1`` (or ``True``) means free, ``0`` (or ``False``) means fixed -- the
+    convention used by both fitters.
 
     A mask of the wrong length is silently harmful rather than loud: ``ivar``
     indexes *into* the parameter vector, so a short mask leaves trailing
     parameters frozen at their initial values while the fitter still counts them
     as free, and a long mask raises ``IndexError`` from deep inside the fit. A
-    non-binary mask coerces silently too (``2`` becomes ``True``, i.e. fixed).
+    non-binary mask coerces silently too (``2`` becomes ``True``, i.e. free).
     Both are rejected here instead.
 
     Raises

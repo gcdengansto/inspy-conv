@@ -25,6 +25,6 @@ conv_fix = tas.ResConv(sqw_gauss, None, 0, hkle,
 conv_mc = tas.ResConv(sqw_gauss, None, 0, hkle,
                       METHOD='mc', ACCURACY=50, p=p, seed=42)
 
-print(f"fix result : {conv_fix[0]:.6f}")
-print(f"mc  result : {conv_mc[0]:.6f}")
-print(f"relative diff: {abs(conv_fix[0] - conv_mc[0]) / conv_fix[0] * 100:.2f}%")
+print(f"Fixed result:       {conv_fix[0]:.6f}")
+print(f"Monte Carlo result: {conv_mc[0]:.6f}")
+print(f"Relative difference: {abs(conv_fix[0] - conv_mc[0]) / conv_fix[0] * 100:.2f}%")

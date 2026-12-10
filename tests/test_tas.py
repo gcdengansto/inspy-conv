@@ -18,8 +18,8 @@ instr=TripleAxisSpectr(efixed=14.7, mono=mono, sample=sample, ana=ana)
 
 hkle=np.array([[2, 0, 0, 0],[2, 0, 0, 2],[2, 0, 0, 2]])
 
-print(hkle)
+print("H, K, L, and W points:\n", hkle)
 
 test=instr.CalcResMatHKL(hkle.T)
 
-print(test)
+print("CalcResMatHKL returned None; results are stored on the instrument:", test)

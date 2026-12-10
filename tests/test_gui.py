@@ -16,7 +16,7 @@ os.environ.setdefault('QT_QPA_PLATFORM', 'offscreen')
 
 pytest.importorskip('qtpy')
 
-# Every test in this module constructs a Qt window; -m "not gui" skips the file.
+# Most tests in this module construct a Qt window; -m "not gui" skips the file.
 pytestmark = pytest.mark.gui
 
 from qtpy.QtWidgets import QApplication, QWidget   # noqa: E402
@@ -230,8 +230,8 @@ class TestDataLoading:
 
     @pytest.mark.parametrize(
         'scan_mode,scan_axis,expected_width_label,expected_summary',
-        [('energy', None, 'HWHM1:', 'current energy scan is fitted'),
-         ('q', 'QK', 'FWHM1:', 'current QK scan is fitted')])
+        [('energy', None, 'HWHM1:', 'current energy scan was fitted'),
+         ('q', 'QK', 'FWHM1:', 'current QK scan was fitted')])
     def test_unified_fit_uses_matching_model_and_width_convention(
             self, qapp, monkeypatch, scan_mode, scan_axis,
             expected_width_label, expected_summary):
@@ -241,12 +241,14 @@ class TestDataLoading:
         from inspy.gui.tools import SqwDemo
 
         calls = {}
+        fit_button_states = []
 
         class FakeFitter:
             def __init__(self, instrument, model, prefactor, hkle, observed, errors):
                 calls['model'] = model
 
             def fit_ultrafast(self, **kwargs):
+                fit_button_states.append(window.fit_btn_fit.isEnabled())
                 return {
                     'params': np.array([1.0, 2.0, 0.8, 0.1, 0.2, 10.0, 0.0, 2.0]),
                     'param_errors': np.ones(8) * 0.01,
@@ -277,6 +279,8 @@ class TestDataLoading:
             window.dplot = MyDataCanvas(window.fit_data_plot)
 
             window.fitData()
+            assert fit_button_states == [False]
+            assert window.fit_btn_fit.isEnabled()
 
             expected_model = SqwDemo if scan_mode == 'energy' else window._sqw_for_scan_axis
             assert calls['model'] == expected_model
@@ -285,7 +289,7 @@ class TestDataLoading:
             assert expected_width_label in output
             assert expected_summary in output
             if scan_mode == 'energy':
-                assert 'The fitted results are:' in output
+                assert 'Fitted results:' in output
             assert window._last_fit_export['experimental'].shape == (5, 3)
             assert window._last_fit_export['fitted'].shape == (5, 101)
         finally:
@@ -337,10 +341,10 @@ class TestDataLoading:
         try:
             window._last_fit_export = {
                 'parameters': (
-                    'The current energy scan is fitted by using\n'
-                    'the SqwDemo S(Q, w) function with UltraFastFitConv.\n'
-                    'The fitted results are:\n'
-                    'Fitted parameter: 1.25 +/- 0.05'),
+                    'The current energy scan was fitted using\n'
+                    'the SqwDemo S(Q, w) model and UltraFastFitConv.\n'
+                    '\nFitted results:\n'
+                    'Fitted parameter: 1.25 ± 0.05'),
                 'experimental': np.array([
                     [1.0, 1.1], [2.0, 2.1], [3.0, 3.0],
                     [4.0, 4.1], [10.0, 8.0],
@@ -356,11 +360,12 @@ class TestDataLoading:
             with csv_path.open(encoding='utf-8', newline='') as csv_file:
                 text = csv_file.read()
             lines = text.splitlines()
-            assert lines[:4] == [
-                '# The current energy scan is fitted by using',
-                '# the SqwDemo S(Q, w) function with UltraFastFitConv.',
-                '# The fitted results are:',
-                '# Fitted parameter: 1.25 +/- 0.05',
+            assert lines[:5] == [
+                '# The current energy scan was fitted using',
+                '# the SqwDemo S(Q, w) model and UltraFastFitConv.',
+                '# ',
+                '# Fitted results:',
+                '# Fitted parameter: 1.25 ± 0.05',
             ]
             assert '"' not in text
             assert len(set(
@@ -373,8 +378,8 @@ class TestDataLoading:
 
             rows = list(csv.reader(lines[4:], skipinitialspace=True))
             assert [value.strip() for value in rows[0]] == [
-                'H', 'K', 'L', 'W', 'Intensity',
-                'newH', 'newK', 'newL', 'newW', 'fitted_Intensity',
+                'H', 'K', 'L', 'W', 'Measured intensity',
+                'Fitted H', 'Fitted K', 'Fitted L', 'Fitted W', 'Fitted intensity',
             ]
             assert len(rows[3]) == 10
             assert [value.strip() for value in rows[1][:5]] == [

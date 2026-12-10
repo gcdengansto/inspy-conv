@@ -27,16 +27,16 @@ class FitConv(object):
                  method=1, maxiter=200, tol=1e-6, dtol=1e-6):
         
         if exp is None:
-            print("exp is not provided")
+            print("Error: An experimental data object (exp) was not provided.")
             exp=TripleAxisSpectr(efixed=5)
             return
 
         if sqw is None:
-            print("sqw is not provided")
+            print("Error: A scattering function (sqw) was not provided.")
             return
 
         if prefactor is None:
-            print("prefactor is not provided")
+            print("Error: A prefactor was not provided.")
             return
 
         self.exp       =    exp
@@ -308,7 +308,7 @@ class FitConv(object):
         self.dIobs = np.asarray(dIobs).reshape(-1)
 
         if not dataLength == self.dIobs.size:
-            print('Fatal error: size mismatch between H,K,L,W or EXP and dIobs')
+            print("Error: H, K, L, W, Iobs, and dIobs must contain the same number of data points.")
             return
  
         if self.method is None:
@@ -322,7 +322,7 @@ class FitConv(object):
         DF = len(self.Iobs) - len(self.ivar)  # degrees of freedom
         
         dispia = np.where(self.paramfixed > 0, 1, 0)
-        print("Fitting {} to {} data points with {} free parameters and {} fixed parameters\n".format(
+        print("Fitting {0} to {1} data points: {2} free and {3} fixed parameters.\n".format(
             sqw, len(self.Iobs), np.sum(dispia), len(self.param) - np.sum(dispia)))
 
         # Initial parameter values for free parameters only
@@ -336,8 +336,8 @@ class FitConv(object):
         jac = self.jacobian_function if use_jacobian else '2-point'
         
         # Perform optimization using scipy's least_squares
-        print('Using scipy.optimize.least_squares with trf method')
-        print('Iteration info will be displayed by scipy...\n')
+        print("Using scipy.optimize.least_squares with the TRF method.")
+        print("Progress:")
         
         # Callback function to display progress
         def callback(xk, rk=None):
@@ -349,9 +349,9 @@ class FitConv(object):
             # Calculate chi-squared for display
             residuals = self.residual_function(xk)
             chisq = np.sum(residuals**2)
-            print(f' {callback.nit:8d} {self.fitcount:13d} {chisq/DF:13f} {(time.time()-t):13.1f}s')
+            print(f" {callback.nit:8d} {self.fitcount:13d} {chisq/DF:13.6f} {(time.time()-t):13.1f}")
 
-        print('Iteration #   FunCount     chi^2/DF           time')
+        print("\nIteration    Function evaluations    chi^2/DF    Time (s)")
         
         # Run optimization
         result = least_squares(
@@ -387,7 +387,7 @@ class FitConv(object):
             JTJ = np.dot(J.T, J)
             C = np.linalg.inv(JTJ)
         except np.linalg.LinAlgError:
-            print("Warning: Singular matrix encountered. Using pseudo-inverse.")
+            print("Warning: The covariance matrix is singular. Using the pseudo-inverse.")
             C = np.linalg.pinv(JTJ)
         
         # Parameter errors
@@ -412,23 +412,24 @@ class FitConv(object):
         # Convergence analysis
         if result.success:
             kvg = 1
-            print(f'\nStop: Converged normally in {result.nfev} function evaluations.')
+            print(f"\nStatus: Converged normally after {result.nfev} function evaluations.")
         else:
             if result.nfev >= maxiter * len(x0) * 10:
                 kvg = 0
-                print('\nStop: max allowed number of function evaluations exceeded.')
+                print("\nStatus: Maximum allowed number of function evaluations exceeded.")
             else:
                 kvg = 2
-                print(f'\nStop: {result.message}')
+                print(f"\nStatus: {result.message}")
         
-        print(f'\nTotal fitting time: {time.time() - t:.1f} seconds')
+        print(f"\nTotal fitting time: {time.time() - t:.1f} seconds")
         print(f'Total function evaluations: {self.fitcount}')
         print(f'Final chi^2/DF: {chisqN:.6f}')
-        print('\nFinal parameters:\n')
+        print('\nFinal parameters:')
+        print("  Index       Value          Uncertainty    Status")
         
         for index, (par, err) in enumerate(zip(self.param, dpa)):
             fixed_str = "fixed" if self.paramfixed[index] == 0 else "free"
-            print(f'{index:6d} \t {par:12.6f} ± {err:12.6f} ({fixed_str})')
+            print(f"  {index:5d}  {par:12.6f} ± {err:12.6f}  {fixed_str}")
         
         # Details dictionary
         details = {

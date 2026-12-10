@@ -27,8 +27,8 @@ def magnetic_ion_j():
         return json.load(infile)
 
 def periodic_table():
-    #Loads periodic table database. mass, and long-form name.
-    #Returns atom information dict, including mass, atomic number, density, mass, and name
+    # Loads the periodic-table database.
+    # Returns atom information dict: mass, atomic number (num), density, and name.
     with open(os.path.join(os.path.dirname(__file__),
                            "database/periodic_table.json"), 'r') as infile:
         return json.load(infile)

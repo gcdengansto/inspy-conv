@@ -29,7 +29,7 @@ class UltraFastFitConv(object):
         exp: instrument object
         sqw: S(Q,w) model function  
         prefactor: prefactor function
-        hkle: [H, K, L, E] arrays as numpy arrays
+        hkle: [H, K, L, W] arrays as numpy arrays
         Iobs: observed intensities as numpy array
         dIobs: intensity errors as numpy array (optional, will use sqrt(Iobs) if None)
         cache_size: currently STORED BUT UNUSED -- the model-eval cache is hard-coded @lru_cache(maxsize=128) in _cached_model_eval (§2.2 #15)
@@ -58,7 +58,7 @@ class UltraFastFitConv(object):
         self.fitcount = 0
         self._cache_size = cache_size  # stored but never read (hard-coded @lru_cache(128) below; §2.2 #15)
         
-        # Pre-allocate arrays for gradient calculations
+        # Placeholders for a future gradient workspace (currently unused).
         self._gradient_workspace = None
         self._last_params_hash = None
         
@@ -79,9 +79,9 @@ class UltraFastFitConv(object):
         self.npoints = H.size
         
         if self.Iobs.size != self.npoints:
-            raise ValueError(f"Data size mismatch: hkle has {self.npoints} points, Iobs has {self.Iobs.size}")
+            raise ValueError(f"Data size mismatch: hkle has {self.npoints} points, while Iobs has {self.Iobs.size}.")
         if self.dIobs.size != self.npoints:
-            raise ValueError(f"Data size mismatch: hkle has {self.npoints} points, dIobs has {self.dIobs.size}")
+            raise ValueError(f"Data size mismatch: hkle has {self.npoints} points, while dIobs has {self.dIobs.size}.")
             
         # Pre-calculate inverse errors for speed (avoid repeated division)
         self.inv_dIobs = 1.0 / self.dIobs
@@ -152,7 +152,7 @@ class UltraFastFitConv(object):
                         rel_step * np.abs(free_params),
                         rel_step)
         
-        # Vectorized gradient computation where possible
+        # Central differences: evaluate one +/- step per free parameter.
         for i, param_idx in enumerate(ivar):
             step = steps[i]
             
@@ -220,8 +220,8 @@ class UltraFastFitConv(object):
         
         if verbose:
             print(f"Ultra-fast fitting: {self.npoints} data points, {nfree} free parameters")
-            print(f"Method: {method}, Max evaluations: {maxfev}")
-            print("FuncEvals     Chi^2/DF       Time(s)")
+            print(f"Method: {method}; maximum evaluations: {maxfev}")
+            print("Function evaluations    Chi^2/DF       Time (s)")
             print("-" * 40)
         
         # Optimization setup
@@ -249,7 +249,7 @@ class UltraFastFitConv(object):
             if verbose and progress_data['call_count'] % 20 == 0:  # Every 20 calls
                 chi2 = np.sum(residuals**2) / DF
                 elapsed = time.time() - t_start
-                print(f"{self.fitcount:8d}   {chi2:10.6f}   {elapsed:8.2f}")
+                print(f"{self.fitcount:8d}          {chi2:10.6f}   {elapsed:8.2f}")
                 
                 # Early stopping check
                 if early_stopping:
@@ -261,7 +261,7 @@ class UltraFastFitConv(object):
                     
                     if progress_data['stall_count'] >= convergence_window:
                         if verbose:
-                            print("Early stopping: convergence detected")
+                            print("Convergence appears to have stalled.")
             
             return residuals
         
@@ -280,7 +280,7 @@ class UltraFastFitConv(object):
             )
         except KeyboardInterrupt:
             if verbose:
-                print("\nFitting interrupted by user")
+                print("\nFitting interrupted by the user.")
             raise
         
         # Process results
@@ -302,7 +302,7 @@ class UltraFastFitConv(object):
                 param_errors[ivar] = np.sqrt(np.diag(C))
             except np.linalg.LinAlgError:
                 if verbose:
-                    print("Warning: Could not calculate parameter errors (singular matrix)")
+                    print("Warning: Could not calculate parameter uncertainties because the covariance matrix is singular.")
         
         # Final model evaluation
         final_model = self.exp.ResConv(sqw=self.sqw, pref=self.prefactor, nargout=2,
@@ -314,16 +314,17 @@ class UltraFastFitConv(object):
         
         if verbose:
             print("-" * 40)
-            print(f"Fitting completed in {elapsed_total:.2f} seconds")
+            print(f"Fitting completed in {elapsed_total:.2f} seconds.")
             print(f"Total function evaluations: {self.fitcount}")
-            print(f"Final Chi^2/DF: {chisq_reduced:.6f}")
-            print(f"Convergence: {'Success' if result.success else 'Failed'}")
-            print(f"Exit message: {result.message}")
+            print(f"Final chi^2/DF: {chisq_reduced:.6f}")
+            print(f"Convergence: {'successful' if result.success else 'failed'}")
+            print(f"Optimizer exit message: {result.message}")
             
-            print("\nFinal Parameters:")
+            print("\nFinal parameters:")
+            print("  Index       Value          Uncertainty    Status")
             for i, (val, err) in enumerate(zip(final_params, param_errors)):
                 status = "free" if param_fixed_mask[i] else "fixed"
-                print(f"  {i:2d}: {val:12.6f} +/- {err:12.6f} ({status})")
+                print(f"  {i:5d}  {val:12.6f} ± {err:12.6f}  {status}")
         
         # Return comprehensive results
         return {

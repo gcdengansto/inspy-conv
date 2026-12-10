@@ -48,8 +48,8 @@ def tas(sample):
                 depth=0.2, rh=150, rv=150, direct=-1)
     ana = Ana(tau='PG(002)', mosaic=30, vmosaic=30, height=20, width=20,
               depth=0.2, rh=150, rv=150, direct=-1, thickness=0.2, horifoc=-1)
-    # sample_u/sample_v are deliberately NOT passed: the instrument uses the sample
-    # object's own u/v and warns that the arguments were ignored.
+    # sample_u/sample_v are deliberately NOT passed: with a sample object supplied,
+    # TripleAxisSpectr uses that object's own u/v and the two arguments have no effect.
     return TripleAxisSpectr(efixed=14.7, mono=mono, sample=sample, ana=ana)
 
 

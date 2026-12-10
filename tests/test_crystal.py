@@ -213,7 +213,7 @@ class TestMagneticFormFactor:
         from inspy.crystal import MagneticFormFactor
         mff = MagneticFormFactor('Mn')
         # q is |Q| in A^-1 (a scalar or an array of them), not the 4-component hkle.
-        # g must be passed explicitly: the old default of 2.0 zeroed the j2 term.
+        # Pass g explicitly here for clarity; with g = 2.0 the (2/g - 1) factor still zeroes the j2 term.
         # Returns (ff, q, j0, j2, j4).
         q = np.array([0.0, 1.0, 2.0, 4.0])
         ff_low = np.asarray(mff.calc_mag_form_fac(q, g=2.0)[0], dtype=float)
@@ -250,5 +250,5 @@ class TestMagneticFormFactor:
 
     def test_unknown_ion_raises(self):
         from inspy.crystal import MagneticFormFactor
-        with pytest.raises(ValueError, match='No such ion'):
+        with pytest.raises(ValueError, match='ion was not found'):
             MagneticFormFactor('NotAnIon')

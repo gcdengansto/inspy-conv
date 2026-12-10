@@ -80,7 +80,7 @@ class MainWindow(QMainWindow):
                                                                                         self.abc_input.text().split(',')]
         self.instrument.sample.alpha, self.instrument.sample.beta, self.instrument.sample.gamma = [float(i) for i in
                                                                                                    self.abg_input.text().split(',')]
-        #Deng: the following statement has been moved from __init__ to here, in order to run the calculation after modifying energy
+        # Deng: build edrop_dict here instead of in __init__ so the energy conversion is refreshed after the energy input changes.
         self.edrop_dict = {'energy (meV)': float(self.energy_input.text()),
                            'wavelength (A)': Energy(wavelength=float(self.energy_input.text())).energy,
                            'wavevector (A-1)': Energy(wavevector=float(self.energy_input.text())).energy}
@@ -151,7 +151,7 @@ class MainWindow(QMainWindow):
         #self.instrument.calc_resolution(self.q)
         #self.instrument.ResolutionPlot(self.q)
 
-        # TEST CODE !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+        # Clear the old projection canvases before rebuilding them.
         try:
             self.clearLayout(self.qxqyplot)
             self.clearLayout(self.qxwplot)
@@ -224,7 +224,7 @@ class MainWindow(QMainWindow):
         self.detector_width_input.editingFinished.connect(self.load_instrument)
 
         self.energy_input.returnPressed.connect(self.load_instrument)
-        #deng: add the following statement in order to recalc resolution when change q and w
+        # deng: added the following statement to recalculate the resolution when q or w changes.
         self.q_input.editingFinished.connect(self.load_instrument)
 
     def clearLayout(self, layout):
@@ -234,12 +234,12 @@ class MainWindow(QMainWindow):
 
 
 def launch():
-    print("This is a test of qt")
+    print("Starting the Qt GUI.")
     app = QApplication(sys.argv)
 
     w = MainWindow()
     w.show()
-    print("This is a test of qt at the end")
+    print("Qt GUI closed.")
     sys.exit(app.exec_())
 
 launch()

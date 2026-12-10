@@ -47,9 +47,9 @@ def _parse_hklw_lines(lines, skip_lines=0, delimiter='whitespace',
                       h_col=0, k_col=1, l_col=2, w_col=3, i_col=4):
     column_indexes = [h_col, k_col, l_col, w_col, i_col]
     if len(set(column_indexes)) != 5:
-        raise ValueError("H, K, L, W, and intensity must use five different columns")
+        raise ValueError("H, K, L, W, and intensity must use five different columns.")
     if min(column_indexes) < 0:
-        raise ValueError("Column indexes must be zero-based and non-negative")
+        raise ValueError("Column indexes must be zero-based and non-negative.")
 
     rows = []
     for line_number, line in enumerate(lines):
@@ -70,12 +70,12 @@ def _parse_hklw_lines(lines, skip_lines=0, delimiter='whitespace',
         rows.append(row)
 
     if not rows:
-        raise ValueError("No valid numeric data rows matched the current import settings")
+        raise ValueError("No valid numeric data rows matched the current import settings.")
 
     data = np.asarray(rows, dtype=float).T
     iobs = data[4]
     if np.any(iobs < 0):
-        raise ValueError("Intensity values must be non-negative")
+        raise ValueError("Intensity values must be non-negative.")
     return tuple(data[index] for index in range(5)) + (np.sqrt(iobs),)
 
 
@@ -299,10 +299,10 @@ def angle2(x, y, z, h, k, l, lattice):
     #   reciprocal axis: the usual case.  The NaN then lands in polx/poly/polz
     #   and in prefactor, and scipy.optimize.least_squares aborts with
     #   "Residuals are not finite in the initial point." -- a hard fit failure.
-    #   Clipping cannot mask a real error: get_lattice() deg2rad's the cell
-    #   angles exactly as GetLattice.m:15-17 does, and _scalar/_star mirror
-    #   scalar.m/star.m on those radians, so by Cauchy-Schwarz the quotient is
-    #   a genuine cosine -- anything outside [-1,1] is round-off alone.
+    #   Clipping cannot mask a real error: get_lattice() passes the cell angles
+    #   to Lattice, and _scalar/_star mirror scalar.m/star.m, so by
+    #   Cauchy-Schwarz the quotient is a genuine cosine -- anything outside
+    #   [-1,1] is round-off alone.
     #   ResLib's angle2.m:17 carries the same latent defect (MATLAB's acos
     #   returns NaN too) but its demo only plots the NaN instead of fitting.
     #   NOT covered here: (h,k,l) == (0,0,0) gives |Q| == 0 -> 0/0 = NaN, which
@@ -415,9 +415,8 @@ def SelFormFactor(magion=''):
     ]
     for item in formfactList:
         if magion.upper() == item["magion"].upper():
-            print(f"The form factor of {magion} is found.")
             return item
-    print(f"The mangetic ion {magion} is not found.")
+    print(f"The magnetic ion '{magion}' was not found.")
     return None
 
 
@@ -534,7 +533,7 @@ def SqwQScanTwoPeaks(H, K, L, W, p):
     #   BF came out as 1-n = (e^x-2)/(e^x-1) instead of the Bose factor
     #   1+n = 1/(1-e^-x) = e^x/(e^x-1).  1-n is NEGATIVE for 0 < x < ln2, i.e. below
     #   ~0.693*kB*T, which turns the scattered intensity negative in that window.
-    #   The commented-out original of SqwDemo (line :170) shows the very form this
+    #   The commented-out original of SqwDemo (line :444) shows the very form this
     #   site still carried; np.expm1 repairs the sign and inherits the small-x
     #   accuracy that SqwDemo's refactor to expm1 already bought.
     #   Pre-existing and deliberately left alone: the W == 0 division by zero
@@ -545,7 +544,7 @@ def SqwQScanTwoPeaks(H, K, L, W, p):
     
     A2=1/(w2*np.sqrt(np.pi/(4*np.log(2)))) * np.exp(-4*np.log(2)*(H-q2)**2/w2**2)
 
-    sqw0 = (A1 + ratio*A2)* BF  #   = A1 + ratio*A2
+    sqw0 = (A1 + ratio*A2)* BF  #   = (A1 + ratio*A2) * Bose factor
     sqw1 = np.zeros(sqw0.shape)
     sqw2 = np.zeros(sqw0.shape)
 

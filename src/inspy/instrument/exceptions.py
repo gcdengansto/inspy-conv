@@ -20,7 +20,7 @@ class MonochromatorError(Exception):
 
 
 class AnalyzerError(Exception):
-    #For Exceptions related to the Monochromator properties
+    #For Exceptions related to the Analyzer properties
     pass
 
 

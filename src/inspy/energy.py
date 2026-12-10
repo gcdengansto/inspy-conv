@@ -122,7 +122,7 @@ class Energy(object):
 
     @property
     def values(self):
-        #Prints all of the properties of the Neutron beam
+        # Formatted string of all neutron-beam properties (used by __str__).
         values = [u'',
                   u'Energy: {0:3.3f} meV'.format(self.energy),
                   u'Wavelength: {0:3.3f} Å'.format(self.wavelength),

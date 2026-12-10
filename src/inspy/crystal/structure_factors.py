@@ -44,7 +44,7 @@ class MagneticFormFactor(object):
             self.j2 = magnetic_ion_j()[self.ion]['j2']
             self.j4 = magnetic_ion_j()[self.ion]['j4']
         except (KeyError, ValueError):
-            raise ValueError('No such ion was found in database.')
+            raise ValueError("The ion was not found in the database.")
 
     def __repr__(self):
         return "MagneticFormFactor('{0}')".format(self.ion)

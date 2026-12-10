@@ -3,7 +3,7 @@
 # This code is adapted from neutronpy
 
 
-#Chopper class for Time of Flight spectrometer
+# Chopper class for the time-of-flight spectrometer
 
 
 import numpy as np
@@ -12,7 +12,7 @@ from .exceptions import ChopperError
 
 
 class Chopper(object):
-    # Chopper Class for using Time of Flight spectrometer
+    # Chopper class for use with the time-of-flight spectrometer
  
     def __init__(self, distance, speed, width, chopper_type, acceptance, counter_rot=False, radius=None, depth=None, tau=None):
         self.distance = distance
@@ -72,7 +72,7 @@ class Chopper(object):
 
 
 class Detector(object):
-    #Detector Class defining for Time of Flight spectrometer
+    # Detector class for the time-of-flight spectrometer
 
     def __init__(self, shape, width, height, radius, hpixels, vpixels, tau=0.1, thickness=1, orientation=None, dead_angles=None):
         self.shape = shape

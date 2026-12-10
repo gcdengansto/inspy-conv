@@ -5,7 +5,7 @@ from inspy import TripleAxisSpectr
 
 def SMADemo2D(H,K,L,p):
 
-    # Extract the three parameters contained in "p":
+    # Extract the three gaps, bandwidth and intrinsic width from "p":
     Deltax=p[0]                    #Gap at the AF zone-center in meV for x-axis mode
     Deltay=p[1]                    #Gap at the AF zone-center in meV for y-axis mode
     Deltaz=p[2]                    #Gap at the AF zone-center in meV for z-axis mode
@@ -15,15 +15,13 @@ def SMADemo2D(H,K,L,p):
     #bgr  =p[6]                    #A flat background. This parameter is used only in PrefDemo.m
     
     # Calculate the dispersion.
-    # NOTE: each axis must use its OWN coordinate. All three were computed from H
-    # (a copy/paste bug), so K and L never affected the surface and the demo could
-    # only ever show a dispersion that varied along one direction.
+    # Each branch uses its own coordinate: omegax from H, omegay from K, omegaz from L.
     omegax = np.sqrt(cc**2*(np.sin(4*np.pi*H))**2+Deltax**2)
     omegay = np.sqrt(cc**2*(np.sin(4*np.pi*K))**2+Deltay**2)
     omegaz = np.sqrt(cc**2*(np.sin(4*np.pi*L))**2+Deltaz**2)
     w0     = np.array([omegax, omegay, omegaz]).T
 
-    # Intensity scales as (1-cos(2*pi*<axis>))/omega<axis>
+    # Intensity scales as (1 - cos(pi*<axis>)) / (2*omega<axis>)
     S1   = (1-np.cos(1*np.pi*H))/omegax/2
     S2   = (1-np.cos(1*np.pi*K))/omegay/2
     S3   = (1-np.cos(1*np.pi*L))/omegaz/2
@@ -35,9 +33,7 @@ def SMADemo2D(H,K,L,p):
     return [w0, S, HWHM]
 
 def main():
-    #this function is to fit the inelastic experimental data by convoluting with
-    # the instrument resolution.
-    # two other functions should be defined before to use this function. 
+    # Configure the instrument and plot 2-D and 3-D resolution surfaces for a model S(Q,w).
     
     #Setup the instrument configuration for resolution calculation
     Exp = TripleAxisSpectr()
@@ -114,8 +110,8 @@ def main():
     
     hklw=np.array([[1.5,0,0.2,0],[1.5,0,0.2,2],[1.5,0,0.2,4],[1.5,0,0.2,6],[1.5,0,0.2,8]])
     
-    [qx_low,qy_low,qz_low,q1] = Exp.R2S(1.47, 0, 0.15)  #H-0.1, K, L-0.1
-    [qx_up ,qy_up ,qz_up ,q2] = Exp.R2S(1.53, 0, 0.25)  #H+0.1, K, L+0.1
+    [qx_low,qy_low,qz_low,q1] = Exp.R2S(1.47, 0, 0.15)  # H-0.03, K, L-0.05
+    [qx_up ,qy_up ,qz_up ,q2] = Exp.R2S(1.53, 0, 0.25)  # H+0.03, K, L+0.05
     SX=np.linspace(qx_low, qx_up, 11)
     SY=np.linspace(qy_low, qy_up, 11)
     [SXg, SYg]=np.meshgrid(SX,SY)
@@ -127,7 +123,7 @@ def main():
     
     # this is a 3D test
     Exp.ResolutionPlot3D(hkle=hklw.T, RANGE=[2.3, 2.55,0.15, 0.30, -2, 10], SMA=SMADemo2D, SMAp=p, SXg=SXg, SYg=SYg)
-    print("3D resolution test finished.")
+    print("3D resolution plot test completed.")
     
     return
 

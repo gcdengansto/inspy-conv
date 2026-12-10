@@ -38,7 +38,7 @@ try:
 except PackageNotFoundError:
     __version__ = "unknown"
 
-#20261010: §3.3 note: this 2.6/3.3 check is dead (package is 0.3.3) and the promised
+#20261010: §3.3 note: this 2.6/3.3 check is dead for all supported Python versions, and the promised
 #   0.2.7 drop never happened; left as-is (removal is a code change, pending).
 if sys.version_info[:2] == (2, 6) or sys.version_info[:2] == (3, 3):
     warnings.warn('Support for Python 2.6 and Python 3.3 is deprecated and will be dropped in inspy 0.2.7', DeprecationWarning)

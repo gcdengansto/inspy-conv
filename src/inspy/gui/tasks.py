@@ -10,7 +10,7 @@ Two fitting-GUI operations are too slow to run on the Qt main thread:
   convolutions over every data point.
 
 Both used to run synchronously, so every committed keystroke froze the window
-(review items 180 and 181). This module provides the two pieces that fixes:
+(review items 180 and 181). This module provides two pieces intended to fix that (not yet wired into the GUI):
 
 * :class:`DebouncedRunner` - runs a callable on a ``QThreadPool`` worker thread,
   **coalescing** requests: while one run is in flight, further requests collapse
@@ -102,7 +102,7 @@ class DebouncedRunner(QObject):
             self._start()
 
     def cancel(self):
-        """Ask the *next* run not to start.
+        """Cancel a pending rerun and suppress delivery from the active run.
 
         Work already in progress cannot be interrupted (the underlying numpy and
         scipy calls have no cancellation point); this drops the pending re-run so
@@ -155,7 +155,7 @@ class DebouncedRunner(QObject):
             from qtpy.QtWidgets import QMessageBox
             QMessageBox.critical(None, 'Calculation failed', str(exc))
         except Exception:                                  # pragma: no cover
-            print('%s: %s' % (type(exc).__name__, exc))
+            print("Error: {0}: {1}".format(type(exc).__name__, exc))
 
 
 class ProgressDialog(QProgressDialog):
